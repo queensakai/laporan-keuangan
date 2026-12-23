@@ -51,18 +51,22 @@ aside .logo{width:110px;height:110px}
 <section id="dasbor"><img class="logo" alt="Logo Queensakai"><h2>Dasbor bulan ini</h2><div class="sum" id="sDas"></div>
 <div class="panel"><b>Uang masuk (biru) dan keluar (kuning), 6 bulan</b><div class="grafik" id="grafik"></div></div>
 <div class="panel"><b>Stok per tempat</b><div id="gStok"></div></div></section>
+<section id="kasir"><h2>Kasir</h2>
+<input id="cari" placeholder="Cari kode atau nama barang" style="width:100%;margin-bottom:10px"><div id="lCari"></div>
+<h3>Keranjang</h3><div id="lCart"></div>
+<form id="fKasir"><select name="metode"><option value="tunai">Tunai</option><option value="hutang">Hutang (cicilan bebas)</option></select><input name="nama" placeholder="Nama pelanggan (hutang)"><input name="hp" type="tel" placeholder="No. WA pelanggan"><input name="dp" inputmode="numeric" placeholder="DP (boleh kosong)"><label>Jatuh tempo (opsional)<input name="tempo" type="date"></label><button class="go">Selesaikan penjualan</button></form></section>
 <section id="kas"><h2>Arus kas</h2><div class="sum" id="sKas"></div>
 <form id="fSaldo"><input name="jml" inputmode="numeric" placeholder="Saldo awal bulan terpilih" required><button class="go">Atur saldo awal</button></form>
 <form id="fKas"><input name="tgl" type="date" required><select name="jenis"><option value="1">Uang masuk</option><option value="-1">Uang keluar</option></select><input name="ket" placeholder="Keterangan" required><input name="jml" inputmode="numeric" placeholder="Jumlah (Rp)" required><button class="go">Simpan transaksi</button></form>
 <label>Bulan <input type="month" id="bulan"></label><p></p><div id="lKas"></div></section>
 <section id="stok"><h2>Stok barang</h2><div class="sum" id="sStok"></div>
-<form id="fStok"><input name="nama" placeholder="Nama pakaian" required><input name="varian" placeholder="Ukuran / warna" required><input name="qty" type="number" min="1" placeholder="Jumlah pcs" required><input name="modal" inputmode="numeric" placeholder="Harga modal" required><input name="jual" inputmode="numeric" placeholder="Harga jual" required><select name="tempat_id" class="pilihTempat"></select><button class="go">Tambah barang</button></form>
+<form id="fStok"><input name="kode" placeholder="Kode barang" required><input name="nama" placeholder="Nama pakaian" required><input name="varian" placeholder="Ukuran / warna" required><input name="qty" type="number" min="1" placeholder="Jumlah pcs" required><input name="modal" inputmode="numeric" placeholder="Harga modal" required><input name="jual" inputmode="numeric" placeholder="Harga jual" required><select name="tempat_id" class="pilihTempat"></select><button class="go">Tambah barang</button></form>
 <label>Lihat <select id="saring"></select></label><p></p><div id="lStok"></div></section>
 <section id="tempat"><h2>Tempat titip</h2>
 <form id="fTempat"><input name="nama" placeholder="Nama tempat" required><input name="ket" placeholder="Keterangan (alamat, kontak, bagi hasil)"><button class="go">Tambah tempat</button></form>
 <div id="lTempat"></div></section>
 <section id="piutang"><h2>Piutang</h2><div class="sum" id="sPiu"></div>
-<form id="fPiu"><input name="nama" placeholder="Nama yang berutang" required><input name="barang" placeholder="Keterangan barang"><input name="total" inputmode="numeric" placeholder="Total tagihan" required><input name="dp" inputmode="numeric" placeholder="DP (boleh kosong)"><label>Jatuh tempo<input name="tempo" type="date"></label><button class="go">Catat piutang</button></form>
+<form id="fPiu"><input name="nama" placeholder="Nama yang berutang" required><input name="hp" type="tel" placeholder="No. WA pelanggan"><input name="barang" placeholder="Keterangan barang"><input name="total" inputmode="numeric" placeholder="Total tagihan" required><input name="dp" inputmode="numeric" placeholder="DP (boleh kosong)"><label>Jatuh tempo<input name="tempo" type="date"></label><button class="go">Catat piutang</button></form>
 <div id="lPiu"></div></section>
 </main></div>
 <p id="pesan" role="status" style="position:fixed;right:12px;bottom:0;background:#fff;padding:0 8px;z-index:3"></p>
@@ -119,8 +123,8 @@ function render(){
  document.querySelectorAll('.pilihTempat,#saring').forEach(s=>{const v=s.value;s.innerHTML=(s.id?'<option value="semua">Semua tempat</option>':'')+opsi();s.value=v;if(s.selectedIndex<0)s.selectedIndex=0});
  const f=$('#saring').value,st=D.stok.filter(x=>x.qty>0&&(f==='semua'||(x.tempat_id||'')===f));
  $('#sStok').innerHTML=stat('Total pcs',total(st,x=>x.qty))+stat('Nilai modal',rp(total(st,x=>x.qty*x.modal)));
- $('#lStok').innerHTML=st.map(x=>row(`<b>${esc(x.nama)}</b> ${esc(x.varian)}<small>Di: ${esc(nama(x.tempat_id))}. Sisa ${x.qty} pcs. Harga ${rp(x.jual)}</small>`,
-  `<input type="number" min="1" max="${x.qty}" value="1" aria-label="Jumlah">${btn('terjual',x.id,'Terjual')}<select aria-label="Pindah ke">${opsi()}</select>${btn('pindah',x.id,'Pindahkan')}${btn('stok',x.id,'Hapus')}`)).join('')||'<p>Belum ada barang di sini.</p>';
+ $('#lStok').innerHTML=st.map(x=>row(`<b>${esc(x.nama)}</b> ${esc(x.varian)}<small>Kode: ${esc(x.kode)||'belum ada'}</small><small>Di: ${esc(nama(x.tempat_id))}. Sisa ${x.qty} pcs. Harga ${rp(x.jual)}</small>`,
+  `<input type="number" min="1" max="${x.qty}" value="1" aria-label="Jumlah"><select aria-label="Pindah ke">${opsi()}</select>${btn('pindah',x.id,'Pindahkan')}${btn('stok',x.id,'Hapus')}<input class="kode" placeholder="Kode baru">${btn('kode',x.id,'Simpan kode')}`)).join('')||'<p>Belum ada barang di sini.</p>';
 
  $('#lTempat').innerHTML=D.tempat.map(t=>{const b=D.stok.filter(x=>x.tempat_id===t.id);
   return row(`<b>${esc(t.nama)}</b><small>${esc(t.ket)}</small><small>${total(b,x=>x.qty)} pcs dititipkan, senilai ${rp(total(b,x=>x.qty*x.jual))}</small>`,btn('tempat',t.id,'Hapus tempat'))}).join('')||'<p>Belum ada tempat. Tambahkan lewat formulir di atas.</p>';
@@ -128,15 +132,24 @@ function render(){
  $('#sPiu').innerHTML=stat('Belum dibayar',rp(total(D.piutang,sisa)));
  $('#lPiu').innerHTML=D.piutang.slice().sort((a,b)=>sisa(b)-sisa(a)).map(p=>{const s=sisa(p);
   return row(`<b>${esc(p.nama)}</b> ${s>0?'sisa '+rp(s):'Lunas'}<small>${esc(p.barang)} Total ${rp(p.total)}${p.tempo?'. Tempo '+p.tempo:''}${s>0&&p.tempo&&p.tempo<today()?' (terlambat)':''}</small>`+D.bayar.filter(b=>b.piutang_id===p.id).map(b=>`<small>${b.tgl}: ${rp(b.jml)}</small>`).join(''),
-  (s>0?`<input class="bayar" inputmode="numeric" placeholder="Jumlah bayar">${btn('bayar',p.id,'Catat bayar')}`:'')+btn('piutang',p.id,'Hapus'))}).join('')||'<p>Belum ada piutang.</p>';
+  (s>0?`<input class="bayar" inputmode="numeric" placeholder="Jumlah bayar">${btn('bayar',p.id,'Catat bayar')}${btn('wa',p.id,'Ingatkan pelanggan')}`:'')+btn('piutang',p.id,'Hapus'))}).join('')||'<p>Belum ada piutang.</p>';
+ const q=$('#cari').value.toLowerCase();
+ $('#lCari').innerHTML=D.stok.filter(x=>x.qty>0&&`${x.kode||''} ${x.nama} ${x.varian}`.toLowerCase().includes(q)).slice(0,20).map(x=>row(`<b>${esc(x.kode)} ${esc(x.nama)}</b> ${esc(x.varian)}<small>${rp(x.jual)}. Stok ${x.qty} di ${esc(nama(x.tempat_id))}</small>`,btn('tambah',x.id,'+ Keranjang'))).join('')||'<p>Barang tidak ditemukan.</p>';
+ cart=cart.filter(c=>D.stok.some(x=>x.id===c.id&&x.qty>0));
+ const isi=cart.map(c=>({...c,x:D.stok.find(x=>x.id===c.id)}));
+ $('#lCart').innerHTML=isi.length?isi.map(c=>row(`<b>${c.n}× ${esc(c.x.nama)}</b> ${esc(c.x.varian)}<small>${rp(c.n*c.x.jual)}</small>`,btn('tambah',c.id,'+1')+btn('buang',c.id,'−1'))).join('')+`<h3>Total ${rp(total(isi,c=>c.n*c.x.jual))}</h3>`:'<p>Keranjang masih kosong.</p>';
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
  const{a,id}=b.dataset,box=b.parentNode,n=num(box.querySelector('input')?.value);
  if(['kas','stok','tempat','piutang'].includes(a)){
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent=a==='tempat'?'Yakin? Barang kembali ke Gudang':'Yakin hapus?';return}}
+ if(a==='wa')return ingatkan(id);
+ if(a==='tambah'||a==='buang'){
+  let c=cart.find(c=>c.id===id);if(!c)cart.push(c={id,n:0});
+  c.n=Math.min(D.stok.find(x=>x.id===id).qty,c.n+(a==='tambah'?1:-1));cart=cart.filter(c=>c.n>0);return render()}
  b.disabled=true;
- if(a==='terjual')await run(sb.rpc('terjual',{item:id,n,hari:today()}));
+ if(a==='kode')await run(sb.from('stok').update({kode:box.querySelector('.kode').value.trim()}).eq('id',id));
  else if(a==='pindah')await run(sb.rpc('pindah',{item:id,tujuan:box.querySelector('select').value||null,n}));
  else if(a==='bayar'){
   const p=D.piutang.find(x=>x.id===id);
@@ -153,12 +166,25 @@ form('#fStok',o=>run(sb.from('stok').insert({...o,qty:num(o.qty),modal:num(o.mod
 form('#fTempat',o=>run(sb.from('tempat').insert(o)));
 form('#fPiu',async o=>{
  const t=num(o.total),dp=num(o.dp);if(!t||dp>t)return say('DP tidak boleh melebihi total.');
- const{data,error}=await sb.from('piutang').insert({nama:o.nama,barang:o.barang,total:t,tempo:o.tempo||null}).select().single();
+ const{data,error}=await sb.from('piutang').insert({nama:o.nama,hp:o.hp,barang:o.barang,total:t,tempo:o.tempo||null}).select().single();
  if(error)return say('Gagal: '+error.message);
  if(dp){const r=await sb.from('bayar').insert({piutang_id:data.id,tgl:today(),jml:dp});if(r.error)say('Piutang tersimpan, DP gagal. Catat ulang lewat Catat bayar.')}
  await muat();return true});
 
-const menu=[['dasbor','Dasbor'],['kas','Arus kas'],['stok','Stok barang'],['tempat','Tempat titip'],['piutang','Piutang']];
+let cart=[];
+const TOKO_WA='085936125026';
+function ingatkan(id){
+ const p=D.piutang.find(x=>x.id===id);
+ const hp=String(p.hp||'').replace(/\D/g,'').replace(/^0/,'62').replace(/^8/,'628');
+ const pesan=`Halo Kak ${p.nama}, ini dari Queensakai. Kami ingin mengingatkan sisa tagihan sebesar ${rp(sisa(p))}${p.tempo?' (jatuh tempo '+p.tempo+')':''}. Pembayaran boleh dicicil. Konfirmasi ke WA ${TOKO_WA}. Terima kasih 🌼`;
+ window.open(`https://wa.me/${hp}?text=${encodeURIComponent(pesan)}`,'_blank');
+}
+form('#fKasir',async o=>{
+ if(!cart.length)return say('Keranjang masih kosong.');
+ const ok=await run(sb.rpc('kasir',{isi:cart,hutang:o.metode==='hutang',pembeli:o.nama,nohp:o.hp,dp:num(o.dp),jatuh:o.tempo||null,hari:today()}));
+ if(ok){cart=[];render()}return ok});
+$('#cari').oninput=render;
+const menu=[['dasbor','Dasbor'],['kasir','Kasir'],['kas','Arus kas'],['stok','Stok barang'],['tempat','Tempat titip'],['piutang','Piutang']];
 function buka(k){menu.forEach(([m])=>{$('#'+m).hidden=m!==k;$(`[data-m="${m}"]`).className=m===k?'on':''});document.body.classList.remove('buka')}
 $('nav').innerHTML=menu.map(([k,t])=>`<button data-m="${k}">${t}</button>`).join('');
 $('nav').onclick=e=>e.target.dataset.m&&buka(e.target.dataset.m);
